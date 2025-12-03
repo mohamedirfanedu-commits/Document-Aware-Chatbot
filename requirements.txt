@@ -1,0 +1,10 @@
+Flask
+python-dotenv
+langchain
+langchain-community
+langchain-openai
+faiss-cpu
+pypdf
+python-pptx
+python-docx
+langchain-text-splitters  # <-- Add this line if it's missing

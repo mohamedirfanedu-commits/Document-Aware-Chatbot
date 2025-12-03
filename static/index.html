@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RAG Document Chatbot</title>
+    <style>
+        :root {
+            --bg-color: #1a1b26;
+            --card-bg: #242538;
+            --text-color: #e0e0e0;
+            --accent-blue: #3b82f6;
+            --accent-green: #22c55e;
+            --accent-green-hover: #16a34a;
+            --border-color: #333;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            height: 100vh;
+        }
+
+        .main-container {
+            width: 100%;
+            max-width: 900px;
+            display: flex;
+            flex-direction: column;
+            height: 95vh;
+            margin-top: 2.5vh;
+            gap: 20px;
+        }
+
+        /* --- Card 1: Upload Section --- */
+        .upload-card {
+            background-color: var(--card-bg);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            border: 1px solid var(--border-color);
+        }
+
+        .card-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin: 0;
+            color: white;
+        }
+
+        .upload-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+        }
+
+        /* Custom File Input Styling */
+        input[type="file"]::file-selector-button {
+            background-color: #3b82f6;
+            color: white;
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-right: 15px;
+            font-weight: 500;
+        }
+
+        .btn-process {
+            background-color: var(--accent-green);
+            color: white;
+            border: none;
+            padding: 10px 24px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-process:hover {
+            background-color: var(--accent-green-hover);
+        }
+
+        .btn-process:disabled {
+            background-color: #555;
+            cursor: not-allowed;
+        }
+
+        /* --- Card 2: Chat Section --- */
+        .chat-card {
+            background-color: var(--card-bg);
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            display: flex;
+            flex-direction: column;
+            flex-grow: 1;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+        }
+
+        .chat-header {
+            padding: 15px 20px;
+            border-bottom: 1px solid var(--border-color);
+            background-color: rgba(0,0,0,0.1);
+        }
+
+        #messages {
+            flex-grow: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        /* Scrollbar Styling */
+        #messages::-webkit-scrollbar { width: 8px; }
+        #messages::-webkit-scrollbar-track { background: var(--bg-color); }
+        #messages::-webkit-scrollbar-thumb { background: #555; border-radius: 4px; }
+
+        .message {
+            max-width: 80%;
+            line-height: 1.5;
+            font-size: 0.95rem;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .bot-message {
+            align-self: flex-start;
+            background-color: #33344a;
+            color: #eee;
+            padding: 12px 16px;
+            border-radius: 0 12px 12px 12px;
+            border: 1px solid #444;
+        }
+
+        .user-message {
+            align-self: flex-end;
+            background-color: var(--accent-blue);
+            color: white;
+            padding: 12px 16px;
+            border-radius: 12px 12px 0 12px;
+        }
+
+        .sources {
+            display: block;
+            margin-top: 8px;
+            font-size: 0.75rem;
+            color: #aaa;
+            border-top: 1px solid #555;
+            padding-top: 5px;
+        }
+
+        /* Input Area */
+        .input-area {
+            padding: 20px;
+            background-color: rgba(0,0,0,0.1);
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            gap: 10px;
+        }
+
+        #user-input {
+            flex-grow: 1;
+            padding: 12px 15px;
+            border-radius: 8px;
+            border: 1px solid #444;
+            background-color: var(--bg-color);
+            color: white;
+            outline: none;
+        }
+
+        #user-input:focus { border-color: var(--accent-blue); }
+
+        .btn-send {
+            background-color: #555; /* Default disabled color */
+            color: white;
+            border: none;
+            padding: 0 25px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: not-allowed;
+            transition: 0.3s;
+        }
+
+        /* Active send button state */
+        .btn-send.active {
+            background-color: #3b82f6; /* Active blue */
+            cursor: pointer;
+        }
+
+        .btn-send.active:hover {
+            background-color: #2563eb;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 12px; height: 12px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+            margin-left: 8px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <div class="main-container">
+        
+        <div class="upload-card">
+            <h2 class="card-title">1. Upload Knowledge Base (PDF/DOCX)</h2>
+            <div class="upload-controls">
+                <input type="file" id="file-upload" accept=".pdf,.docx,.txt,.pptx">
+                <button id="btn-upload" class="btn-process">Upload & Process</button>
+            </div>
+            <div id="upload-status" style="font-size: 0.9rem; color: #aaa;"></div>
+        </div>
+
+        <div class="chat-card">
+            <div class="chat-header">
+                <h2 class="card-title">2. Ask Your Document</h2>
+            </div>
+            
+            <div id="messages">
+                <div class="message bot-message">
+                    Hi! Upload a document above, process it, and I'll use it to answer your questions.
+                </div>
+            </div>
+
+            <div class="input-area">
+                <input type="text" id="user-input" placeholder="Type your question here..." disabled>
+                <button id="btn-send" class="btn-send">Send</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="static/chat.js"></script>
+</body>
+</html>
